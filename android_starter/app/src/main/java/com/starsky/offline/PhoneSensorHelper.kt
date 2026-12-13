@@ -49,7 +49,9 @@ class PhoneSensorHelper(
     @SuppressLint("MissingPermission")
     fun start(hasFineLocation: Boolean, hasCoarseLocation: Boolean) {
         try {
-            sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)?.let { sensor ->
+            val rotSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+                ?: sensorManager.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR)
+            rotSensor?.let { sensor ->
                 sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
             }
         } catch (_: Exception) {
@@ -100,7 +102,9 @@ class PhoneSensorHelper(
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        if (event.sensor.type != Sensor.TYPE_ROTATION_VECTOR) return
+        if (event.sensor.type != Sensor.TYPE_ROTATION_VECTOR &&
+            event.sensor.type != Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR
+        ) return
         SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
 
         // Rear camera optical axis is -Z_device in ENU: (-R[2], -R[5], -R[8])
@@ -111,7 +115,7 @@ class PhoneSensorHelper(
         var azDeg = Math.toDegrees(atan2(east, north)).toFloat()
         if (azDeg < 0f) azDeg += 360f
         val altDeg = Math.toDegrees(asin(up.coerceIn(-1.0, 1.0))).toFloat()
-        val rollDeg = Math.toDegrees(atan2(rotationMatrix[6].toDouble(), (-rotationMatrix[7]).toDouble())).toFloat()
+        val rollDeg = Math.toDegrees(atan2(-rotationMatrix[6].toDouble(), rotationMatrix[7].toDouble())).toFloat()
 
         onPoseUpdated(
             PhoneSkyPose(
@@ -134,4 +138,9 @@ class PhoneSensorHelper(
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+    @Deprecated("Deprecated in Java")
+    override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) = Unit
+    override fun onProviderEnabled(provider: String) = Unit
+    override fun onProviderDisabled(provider: String) = Unit
 }

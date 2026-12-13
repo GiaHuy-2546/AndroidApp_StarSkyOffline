@@ -21,33 +21,45 @@
         android:background="#99000000"
         android:gravity="center"
         android:orientation="horizontal"
-        android:padding="10dp">
+        android:padding="8dp">
 
         <Button
             android:id="@+id/btnToggleDimmed"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:text="Sao mờ: BẬT" />
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1.2"
+            android:paddingHorizontal="4dp"
+            android:text="Sao mờ: BẬT"
+            android:textSize="11sp" />
 
         <Button
             android:id="@+id/btnFindStar"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:text="Tìm sao" />
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:paddingHorizontal="4dp"
+            android:text="Tìm sao"
+            android:textSize="11sp" />
 
         <Button
             android:id="@+id/btnFindConstellation"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:text="Chòm sao" />
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1.1"
+            android:paddingHorizontal="4dp"
+            android:text="Chòm sao"
+            android:textSize="11sp" />
 
         <Button
             android:id="@+id/btnClearTarget"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="Xóa" />
+            android:layout_weight="0.7"
+            android:paddingHorizontal="4dp"
+            android:text="Xóa"
+            android:textSize="11sp" />
     </LinearLayout>
 </FrameLayout>
