@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+data/
+output/
+android_starter/.gradle/
+android_starter/app/build/
+android_starter/build/
+android_starter/local.properties
+.idea/
+*.iml
