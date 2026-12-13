@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.util.AttributeSet
+import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 import kotlin.math.cos
 import kotlin.math.max
@@ -53,12 +55,32 @@ class StarOverlayView @JvmOverloads constructor(
 
     private var frame: SkyFrameResult? = null
     private var hudText: String = ""
+    private var currentZoom: Float = 1.0f
 
-    fun updateFrame(result: SkyFrameResult, pose: PhoneSkyPose) {
+    var onPinchZoomListener: ((scaleFactor: Float) -> Unit)? = null
+
+    private val scaleDetector = ScaleGestureDetector(
+        context,
+        object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScale(detector: ScaleGestureDetector): Boolean {
+                onPinchZoomListener?.invoke(detector.scaleFactor)
+                return true
+            }
+        }
+    )
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        scaleDetector.onTouchEvent(event)
+        return true
+    }
+
+    fun updateFrame(result: SkyFrameResult, pose: PhoneSkyPose, zoomRatio: Float = 1.0f, locked: Boolean = false) {
         frame = result
+        currentZoom = zoomRatio
         val visibleCount = result.stars.count { !it.isDimmed }
         val dimmedCount = result.stars.size - visibleCount
-        hudText = "Az=${"%.1f".format(pose.cameraAzimuthDeg)}° Alt=${"%.1f".format(pose.cameraAltitudeDeg)}° | Sáng:$visibleCount Mờ:$dimmedCount"
+        val lockTag = if (locked) " [KHÓA]" else ""
+        hudText = "Az=${"%.1f".format(pose.cameraAzimuthDeg)}° Alt=${"%.1f".format(pose.cameraAltitudeDeg)}° | ${"%.1f".format(zoomRatio)}x | Sáng:$visibleCount Mờ:$dimmedCount$lockTag"
         invalidate()
     }
 
