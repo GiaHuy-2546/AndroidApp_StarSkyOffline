@@ -147,8 +147,11 @@ class StarCatalog private constructor(
                 for (j in 0 until linesArr.length()) {
                     val poly = linesArr.getJSONArray(j)
                     val pts = ArrayList<Int>(poly.length())
-                    for (k in 0 until poly.length()) pts.add(poly.getInt(k))
-                    lines.add(pts)
+                    for (k in 0 until poly.length()) {
+                        val hip = poly.optInt(k, -1)
+                        if (hip > 0) pts.add(hip)
+                    }
+                    if (pts.size >= 2) lines.add(pts)
                 }
                 list.add(
                     Constellation(

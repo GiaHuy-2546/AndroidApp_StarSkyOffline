@@ -156,11 +156,16 @@ def main() -> None:
     constellations = []
     for c in stel_data['constellations']:
         cname = c.get('common_name', {})
+        cleaned_lines = [
+            [int(v) for v in line if isinstance(v, int)]
+            for line in c.get('lines', [])
+        ]
+        cleaned_lines = [line for line in cleaned_lines if len(line) >= 2]
         constellations.append({
             'iau': c.get('iau', ''),
             'name_en': cname.get('english', ''),
             'name_latin': cname.get('native', ''),
-            'lines': c.get('lines', []),
+            'lines': cleaned_lines,
         })
     args.out_constellations.parent.mkdir(parents=True, exist_ok=True)
     args.out_constellations.write_text(json.dumps(constellations, ensure_ascii=False, indent=2), encoding='utf-8')
