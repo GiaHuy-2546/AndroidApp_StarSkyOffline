@@ -30,11 +30,7 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
         if (grants[Manifest.permission.CAMERA] == true) startCamera()
-        if (grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        ) {
-            sensorHelper.start()
-        }
+        startSensors()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,8 +40,17 @@ class MainActivity : AppCompatActivity() {
         previewView = findViewById(R.id.previewView)
         starOverlay = findViewById(R.id.starOverlay)
 
-        catalog = StarCatalog.loadFromAssets(assets)
-        constellations = StarCatalog.loadConstellations(assets)
+        try {
+            catalog = StarCatalog.loadFromAssets(assets)
+            constellations = StarCatalog.loadConstellations(assets)
+        } catch (e: Exception) {
+            AlertDialog.Builder(this)
+                .setTitle("Lỗi nạp dữ liệu sao")
+                .setMessage(e.message ?: e.toString())
+                .setPositiveButton("Đóng") { _, _ -> finish() }
+                .show()
+            return
+        }
 
         sensorHelper = PhoneSensorHelper(this) { pose ->
             if (starOverlay.width <= 0 || starOverlay.height <= 0) return@PhoneSensorHelper
@@ -108,6 +113,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun startSensors() {
+        val hasFine = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val hasCoarse = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        sensorHelper.start(hasFine, hasCoarse)
+    }
+
     private fun requestPermissionsIfNeeded() {
         val needed = listOf(
             Manifest.permission.CAMERA,
@@ -115,9 +130,9 @@ class MainActivity : AppCompatActivity() {
         ).filter {
             ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
         }
+        startSensors()
         if (needed.isEmpty()) {
             startCamera()
-            sensorHelper.start()
         } else {
             permissionLauncher.launch(needed.toTypedArray())
         }
@@ -126,24 +141,29 @@ class MainActivity : AppCompatActivity() {
     private fun startCamera() {
         val future = ProcessCameraProvider.getInstance(this)
         future.addListener({
-            val provider = future.get()
-            val preview = Preview.Builder().build().also {
-                it.setSurfaceProvider(previewView.surfaceProvider)
+            try {
+                val provider = future.get()
+                val preview = Preview.Builder().build().also {
+                    it.setSurfaceProvider(previewView.surfaceProvider)
+                }
+                provider.unbindAll()
+                provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview)
+            } catch (_: Exception) {
             }
-            provider.unbindAll()
-            provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview)
         }, ContextCompat.getMainExecutor(this))
     }
 
     override fun onResume() {
         super.onResume()
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-            sensorHelper.start()
+        if (::sensorHelper.isInitialized) {
+            startSensors()
         }
     }
 
     override fun onPause() {
         super.onPause()
-        sensorHelper.stop()
+        if (::sensorHelper.isInitialized) {
+            sensorHelper.stop()
+        }
     }
 }

@@ -47,37 +47,56 @@ class PhoneSensorHelper(
     private var heightM = 10.0
 
     @SuppressLint("MissingPermission")
-    fun start() {
-        sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)?.let { sensor ->
-            sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
+    fun start(hasFineLocation: Boolean, hasCoarseLocation: Boolean) {
+        try {
+            sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)?.let { sensor ->
+                sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
+            }
+        } catch (_: Exception) {
         }
-        listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).forEach { provider ->
-            if (locationManager.isProviderEnabled(provider)) {
-                locationManager.getLastKnownLocation(provider)?.let(::onLocationChanged)
-                locationManager.requestLocationUpdates(provider, 2000L, 5f, this)
+
+        val providers = buildList {
+            if (hasFineLocation) add(LocationManager.GPS_PROVIDER)
+            if (hasFineLocation || hasCoarseLocation) add(LocationManager.NETWORK_PROVIDER)
+        }
+        for (provider in providers) {
+            try {
+                if (locationManager.isProviderEnabled(provider)) {
+                    locationManager.getLastKnownLocation(provider)?.let(::onLocationChanged)
+                    locationManager.requestLocationUpdates(provider, 2000L, 5f, this)
+                }
+            } catch (_: SecurityException) {
+            } catch (_: Exception) {
             }
         }
     }
 
     fun stop() {
-        sensorManager.unregisterListener(this)
-        locationManager.removeUpdates(this)
+        try {
+            sensorManager.unregisterListener(this)
+            locationManager.removeUpdates(this)
+        } catch (_: Exception) {
+        }
     }
 
     /** Compute horizontal FOV (degrees) of the primary rear camera. */
     fun getRearCameraHorizontalFovDeg(fallbackDeg: Double = 65.0): Double {
-        for (id in cameraManager.cameraIdList) {
-            val chars = cameraManager.getCameraCharacteristics(id)
-            if (chars.get(CameraCharacteristics.LENS_FACING) != CameraCharacteristics.LENS_FACING_BACK) continue
-            val focalLengths = chars.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS) ?: continue
-            val sensorSize = chars.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE) ?: continue
-            if (focalLengths.isNotEmpty() && sensorSize.width > 0f) {
-                val f = focalLengths[0].toDouble()
-                val w = sensorSize.width.toDouble()
-                return Math.toDegrees(2.0 * atan(w / (2.0 * f)))
+        return try {
+            for (id in cameraManager.cameraIdList) {
+                val chars = cameraManager.getCameraCharacteristics(id)
+                if (chars.get(CameraCharacteristics.LENS_FACING) != CameraCharacteristics.LENS_FACING_BACK) continue
+                val focalLengths = chars.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS) ?: continue
+                val sensorSize = chars.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE) ?: continue
+                if (focalLengths.isNotEmpty() && sensorSize.width > 0f) {
+                    val f = focalLengths[0].toDouble()
+                    val w = sensorSize.width.toDouble()
+                    return Math.toDegrees(2.0 * atan(w / (2.0 * f)))
+                }
             }
+            fallbackDeg
+        } catch (_: Exception) {
+            fallbackDeg
         }
-        return fallbackDeg
     }
 
     override fun onSensorChanged(event: SensorEvent) {
