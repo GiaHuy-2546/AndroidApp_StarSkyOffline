@@ -32,6 +32,25 @@ data class ProjectedLine(
     val v2: Float
 )
 
+data class DeepSkyObject(
+    val id: String,
+    val name: String,
+    val type: String,
+    val raDeg: Double,
+    val decDeg: Double,
+    val mag: Float
+)
+
+data class ProjectedSpecialObject(
+    val id: String,
+    val name: String,
+    val type: String,
+    val u: Float,
+    val v: Float,
+    val azimuthDeg: Float,
+    val altitudeDeg: Float
+)
+
 data class FinderGuidance(
     val label: String,
     val targetAzimuthDeg: Float,
@@ -48,6 +67,7 @@ data class FinderGuidance(
 
 data class SkyFrameResult(
     val stars: List<ProjectedStar>,
+    val specialObjects: List<ProjectedSpecialObject>,
     val constellationLines: List<ProjectedLine>,
     val guidance: FinderGuidance?
 )
@@ -164,10 +184,30 @@ class StarCatalog private constructor(
             }
             return list
         }
+
+        fun loadDeepSkyObjects(assets: AssetManager, assetName: String = "deep_sky.json"): List<DeepSkyObject> {
+            val jsonText = assets.open(assetName).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val arr = JSONArray(jsonText)
+            val list = ArrayList<DeepSkyObject>(arr.length())
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                list.add(
+                    DeepSkyObject(
+                        id = obj.getString("id"),
+                        name = obj.getString("name"),
+                        type = obj.getString("type"),
+                        raDeg = obj.getDouble("ra_deg"),
+                        decDeg = obj.getDouble("dec_deg"),
+                        mag = obj.optDouble("mag", 99.0).toFloat()
+                    )
+                )
+            }
+            return list
+        }
     }
 
     /**
-     * Compute full sky frame for both Module 1 (Bắt sao) and Module 2 (Tìm sao).
+     * Compute full sky frame for both Module 1 (Bắt sao) and Module 2 (Tìm sao & Thiên thể).
      */
     fun computeSkyFrame(
         utcMillis: Long,
@@ -182,8 +222,11 @@ class StarCatalog private constructor(
         visibleMagLimit: Float = 4.0f,
         maxMag: Float = 6.0f,
         includeDimmed: Boolean = true,
+        deepSkyObjects: List<DeepSkyObject> = emptyList(),
         targetStarIndex: Int? = null,
-        targetConstellation: Constellation? = null
+        targetConstellation: Constellation? = null,
+        targetSolarBodyId: String? = null,
+        targetDeepSky: DeepSkyObject? = null
     ): SkyFrameResult {
         val jdUtc = 2440587.5 + utcMillis / 86400000.0
         val jdTt = jdUtc + TT_MINUS_UTC_DAYS
@@ -256,11 +299,83 @@ class StarCatalog private constructor(
             )
         }
 
-        // Module 2: Project constellation stick-figure lines if a constellation is selected
+        // Project Solar System bodies (Sun, Moon, Planets) & Deep Sky Objects
+        val specialObjects = ArrayList<ProjectedSpecialObject>(32)
+        val solarBodies = SolarSystem.computeAllBodies(jdTt, latDeg, lst)
+        var targetSolarEnu: DoubleArray? = null
+        var targetSolarLabel: String? = null
+
+        for (body in solarBodies) {
+            val enu = raDecDateToEnu(body.raDateDeg, body.decDateDeg, cosLst, sinLst, sinLat, cosLat)
+            if (targetSolarBodyId != null && body.id == targetSolarBodyId) {
+                targetSolarEnu = enu
+                targetSolarLabel = body.name
+            }
+            val altDeg = asin(enu[2].coerceIn(-1.0, 1.0)) * RAD2DEG
+            if (altDeg <= -2.0) continue
+            val zCam = enu[0] * fx + enu[1] * fy + enu[2] * fz
+            if (zCam <= 0.05) continue
+            val u = cx + focalPx * ((enu[0] * rx + enu[1] * ry + enu[2] * rz) / zCam)
+            val v = cy + focalPx * ((enu[0] * dx + enu[1] * dy + enu[2] * dz) / zCam)
+            if (u >= 0.0 && u < viewWidth && v >= 0.0 && v < viewHeight) {
+                var azDeg = atan2(enu[0], enu[1]) * RAD2DEG
+                if (azDeg < 0.0) azDeg += 360.0
+                specialObjects.add(
+                    ProjectedSpecialObject(body.id, body.name, body.type, u.toFloat(), v.toFloat(), azDeg.toFloat(), altDeg.toFloat())
+                )
+            }
+        }
+
+        var targetDsoEnu: DoubleArray? = null
+        for (dso in deepSkyObjects) {
+            val enu = raDecJ2000ToEnu(dso.raDeg, dso.decDeg, p, cosLst, sinLst, sinLat, cosLat)
+            if (targetDeepSky != null && dso.id == targetDeepSky.id) {
+                targetDsoEnu = enu
+            }
+            val altDeg = asin(enu[2].coerceIn(-1.0, 1.0)) * RAD2DEG
+            if (altDeg <= 0.0) continue
+            val zCam = enu[0] * fx + enu[1] * fy + enu[2] * fz
+            if (zCam <= 0.05) continue
+            val u = cx + focalPx * ((enu[0] * rx + enu[1] * ry + enu[2] * rz) / zCam)
+            val v = cy + focalPx * ((enu[0] * dx + enu[1] * dy + enu[2] * dz) / zCam)
+            if (u >= 0.0 && u < viewWidth && v >= 0.0 && v < viewHeight) {
+                var azDeg = atan2(enu[0], enu[1]) * RAD2DEG
+                if (azDeg < 0.0) azDeg += 360.0
+                specialObjects.add(
+                    ProjectedSpecialObject(dso.id, dso.name, dso.type, u.toFloat(), v.toFloat(), azDeg.toFloat(), altDeg.toFloat())
+                )
+            }
+        }
+
+        // Module 2: Project constellation stick-figure lines & build Finder guidance
         val projLines = ArrayList<ProjectedLine>()
         var guidance: FinderGuidance? = null
 
-        if (targetConstellation != null) {
+        if (targetSolarEnu != null && targetSolarLabel != null) {
+            guidance = buildGuidance(
+                label = targetSolarLabel,
+                targetEnu = targetSolarEnu,
+                camAzDeg = camAzimuthDeg,
+                camAltDeg = camAltitudeDeg,
+                rx = rx, ry = ry, rz = rz,
+                dx = dx, dy = dy, dz = dz,
+                fx = fx, fy = fy, fz = fz,
+                cx = cx, cy = cy, focalPx = focalPx,
+                viewWidth = viewWidth, viewHeight = viewHeight
+            )
+        } else if (targetDsoEnu != null && targetDeepSky != null) {
+            guidance = buildGuidance(
+                label = targetDeepSky.name,
+                targetEnu = targetDsoEnu,
+                camAzDeg = camAzimuthDeg,
+                camAltDeg = camAltitudeDeg,
+                rx = rx, ry = ry, rz = rz,
+                dx = dx, dy = dy, dz = dz,
+                fx = fx, fy = fy, fz = fz,
+                cx = cx, cy = cy, focalPx = focalPx,
+                viewWidth = viewWidth, viewHeight = viewHeight
+            )
+        } else if (targetConstellation != null) {
             var sumE = 0.0; var sumN = 0.0; var sumU = 0.0; var nPts = 0
             for (poly in targetConstellation.lines) {
                 for (k in 0 until poly.size - 1) {
@@ -313,7 +428,49 @@ class StarCatalog private constructor(
             )
         }
 
-        return SkyFrameResult(stars, projLines, guidance)
+        return SkyFrameResult(stars, specialObjects, projLines, guidance)
+    }
+
+    private fun raDecDateToEnu(
+        raDateDeg: Double,
+        decDateDeg: Double,
+        cosLst: Double,
+        sinLst: Double,
+        sinLat: Double,
+        cosLat: Double
+    ): DoubleArray {
+        val ra = raDateDeg * DEG2RAD
+        val dec = decDateDeg * DEG2RAD
+        val cosDec = cos(dec)
+        val xEq = cosDec * cos(ra)
+        val yEq = cosDec * sin(ra)
+        val zEq = sin(dec)
+        val xHa = cosLst * xEq + sinLst * yEq
+        val yHa = sinLst * xEq - cosLst * yEq
+        return doubleArrayOf(-yHa, -sinLat * xHa + cosLat * zEq, cosLat * xHa + sinLat * zEq)
+    }
+
+    private fun raDecJ2000ToEnu(
+        raDegVal: Double,
+        decDegVal: Double,
+        p: DoubleArray,
+        cosLst: Double,
+        sinLst: Double,
+        sinLat: Double,
+        cosLat: Double
+    ): DoubleArray {
+        val ra = raDegVal * DEG2RAD
+        val dec = decDegVal * DEG2RAD
+        val cosDec = cos(dec)
+        val ix = cosDec * cos(ra)
+        val iy = cosDec * sin(ra)
+        val iz = sin(dec)
+        val xEq = p[0] * ix + p[1] * iy + p[2] * iz
+        val yEq = p[3] * ix + p[4] * iy + p[5] * iz
+        val zEq = p[6] * ix + p[7] * iy + p[8] * iz
+        val xHa = cosLst * xEq + sinLst * yEq
+        val yHa = sinLst * xEq - cosLst * yEq
+        return doubleArrayOf(-yHa, -sinLat * xHa + cosLat * zEq, cosLat * xHa + sinLat * zEq)
     }
 
     private fun buildGuidance(

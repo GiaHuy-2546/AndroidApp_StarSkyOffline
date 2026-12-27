@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var sensorHelper: PhoneSensorHelper
     private lateinit var catalog: StarCatalog
     private lateinit var constellations: List<Constellation>
+    private lateinit var deepSkyObjects: List<DeepSkyObject>
 
     private var camera: Camera? = null
     private var baseHfovDeg = 65.0
@@ -46,6 +47,8 @@ class MainActivity : AppCompatActivity() {
     private var includeDimmed = true
     private var targetStarIndex: Int? = null
     private var targetConstellation: Constellation? = null
+    private var targetSolarBodyId: String? = null
+    private var targetDeepSky: DeepSkyObject? = null
     private var lastPose: PhoneSkyPose? = null
 
     private var isoMin = 100
@@ -70,6 +73,7 @@ class MainActivity : AppCompatActivity() {
         try {
             catalog = StarCatalog.loadFromAssets(assets)
             constellations = StarCatalog.loadConstellations(assets)
+            deepSkyObjects = StarCatalog.loadDeepSkyObjects(assets)
         } catch (e: Exception) {
             AlertDialog.Builder(this)
                 .setTitle("Lỗi nạp dữ liệu sao")
@@ -115,8 +119,11 @@ class MainActivity : AppCompatActivity() {
             viewHeight = starOverlay.height,
             hfovDeg = effectiveHfovDeg(),
             includeDimmed = includeDimmed,
+            deepSkyObjects = deepSkyObjects,
             targetStarIndex = targetStarIndex,
-            targetConstellation = targetConstellation
+            targetConstellation = targetConstellation,
+            targetSolarBodyId = targetSolarBodyId,
+            targetDeepSky = targetDeepSky
         )
         starOverlay.updateFrame(frame, pose, zoomRatio, sensorHelper.isLocked)
     }
@@ -203,9 +210,61 @@ class MainActivity : AppCompatActivity() {
             AlertDialog.Builder(this)
                 .setTitle("Chọn sao để tìm")
                 .setItems(labels) { _, which ->
+                    clearTargets()
                     targetStarIndex = indices[which]
-                    targetConstellation = null
                     lastPose?.let { renderOverlay(it) }
+                }
+                .show()
+        }
+
+        findViewById<Button>(R.id.btnFindObject).setOnClickListener {
+            val categories = arrayOf(
+                "Hệ Mặt Trời (Mặt Trời, Mặt Trăng, Hành tinh)",
+                "Hố đen (Black Holes)",
+                "Thiên hà (Galaxies)",
+                "Tinh vân (Nebulae)",
+                "Cụm sao (Star Clusters)"
+            )
+            AlertDialog.Builder(this)
+                .setTitle("Chọn nhóm thiên thể")
+                .setItems(categories) { _, catIdx ->
+                    if (catIdx == 0) {
+                        val bodies = listOf(
+                            "Sun" to "Mặt Trời (Sun)",
+                            "Moon" to "Mặt Trăng (Moon)",
+                            "Mercury" to "Sao Thủy (Mercury)",
+                            "Venus" to "Sao Kim (Venus)",
+                            "Mars" to "Sao Hỏa (Mars)",
+                            "Jupiter" to "Sao Mộc (Jupiter)",
+                            "Saturn" to "Sao Thổ (Saturn)",
+                            "Uranus" to "Sao Thiên Vương (Uranus)",
+                            "Neptune" to "Sao Hải Vương (Neptune)"
+                        )
+                        AlertDialog.Builder(this)
+                            .setTitle("Chọn thiên thể Hệ Mặt Trời")
+                            .setItems(bodies.map { it.second }.toTypedArray()) { _, bIdx ->
+                                clearTargets()
+                                targetSolarBodyId = bodies[bIdx].first
+                                lastPose?.let { renderOverlay(it) }
+                            }
+                            .show()
+                    } else {
+                        val typeFilter = when (catIdx) {
+                            1 -> "Hố đen"
+                            2 -> "Thiên hà"
+                            3 -> "Tinh vân"
+                            else -> "Cụm sao"
+                        }
+                        val filtered = deepSkyObjects.filter { it.type == typeFilter }
+                        AlertDialog.Builder(this)
+                            .setTitle("Chọn $typeFilter")
+                            .setItems(filtered.map { it.name }.toTypedArray()) { _, oIdx ->
+                                clearTargets()
+                                targetDeepSky = filtered[oIdx]
+                                lastPose?.let { renderOverlay(it) }
+                            }
+                            .show()
+                    }
                 }
                 .show()
         }
@@ -216,18 +275,24 @@ class MainActivity : AppCompatActivity() {
             AlertDialog.Builder(this)
                 .setTitle("Chọn chòm sao để tìm")
                 .setItems(labels) { _, which ->
+                    clearTargets()
                     targetConstellation = sorted[which]
-                    targetStarIndex = null
                     lastPose?.let { renderOverlay(it) }
                 }
                 .show()
         }
 
         findViewById<Button>(R.id.btnClearTarget).setOnClickListener {
-            targetStarIndex = null
-            targetConstellation = null
+            clearTargets()
             lastPose?.let { renderOverlay(it) }
         }
+    }
+
+    private fun clearTargets() {
+        targetStarIndex = null
+        targetConstellation = null
+        targetSolarBodyId = null
+        targetDeepSky = null
     }
 
     @OptIn(ExperimentalCamera2Interop::class)

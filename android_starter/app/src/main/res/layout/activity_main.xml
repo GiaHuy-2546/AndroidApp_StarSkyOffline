@@ -179,9 +179,19 @@
                 android:id="@+id/btnProCamera"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:paddingHorizontal="4dp"
                 android:text="Cam Pro"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/btnClearTarget"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="0.7"
+                android:paddingHorizontal="4dp"
+                android:text="Xóa"
                 android:textSize="11sp" />
         </LinearLayout>
 
@@ -197,7 +207,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
-                android:layout_weight="1.2"
+                android:layout_weight="1.1"
                 android:paddingHorizontal="4dp"
                 android:text="Sao mờ: BẬT"
                 android:textSize="11sp" />
@@ -207,28 +217,28 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
-                android:layout_weight="1"
+                android:layout_weight="0.9"
                 android:paddingHorizontal="4dp"
                 android:text="Tìm sao"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/btnFindObject"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1.0"
+                android:paddingHorizontal="4dp"
+                android:text="Thiên thể"
                 android:textSize="11sp" />
 
             <Button
                 android:id="@+id/btnFindConstellation"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
-                android:layout_weight="1.1"
+                android:layout_weight="1.0"
                 android:paddingHorizontal="4dp"
                 android:text="Chòm sao"
-                android:textSize="11sp" />
-
-            <Button
-                android:id="@+id/btnClearTarget"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="0.7"
-                android:paddingHorizontal="4dp"
-                android:text="Xóa"
                 android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>

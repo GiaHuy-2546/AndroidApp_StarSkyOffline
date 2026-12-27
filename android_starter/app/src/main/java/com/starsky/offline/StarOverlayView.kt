@@ -44,6 +44,22 @@ class StarOverlayView @JvmOverloads constructor(
         style = Paint.Style.STROKE
         strokeWidth = 4f
     }
+    private val planetPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(255, 165, 50)
+        style = Paint.Style.STROKE
+        strokeWidth = 4f
+    }
+    private val dsoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(210, 120, 255)
+        style = Paint.Style.STROKE
+        strokeWidth = 3f
+    }
+    private val blackHolePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(255, 70, 160)
+        style = Paint.Style.STROKE
+        strokeWidth = 3.5f
+        pathEffect = DashPathEffect(floatArrayOf(8f, 5f), 0f)
+    }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.rgb(210, 235, 255)
         textSize = 26f
@@ -105,6 +121,29 @@ class StarOverlayView @JvmOverloads constructor(
                 val label = if (star.name.isNotEmpty()) "${star.name} (${"%.1f".format(star.gMag)})" else "G${"%.1f".format(star.gMag)}"
                 canvas.drawText(label, star.u + radius + 6f, star.v + 8f, textPaint)
             }
+        }
+
+        // Solar System (Sun, Moon, Planets) & Deep Sky Objects (Galaxies, Nebulae, Black Holes)
+        for (obj in f.specialObjects) {
+            when (obj.type) {
+                "Hệ Mặt Trời" -> {
+                    canvas.drawCircle(obj.u, obj.v, 18f, planetPaint)
+                    canvas.drawCircle(obj.u, obj.v, 6f, planetPaint)
+                }
+                "Hố đen" -> {
+                    canvas.drawCircle(obj.u, obj.v, 18f, blackHolePaint)
+                    canvas.drawCircle(obj.u, obj.v, 8f, blackHolePaint)
+                }
+                else -> {
+                    // Diamond marker for galaxies, nebulae, clusters
+                    val d = 14f
+                    canvas.drawLine(obj.u, obj.v - d, obj.u + d, obj.v, dsoPaint)
+                    canvas.drawLine(obj.u + d, obj.v, obj.u, obj.v + d, dsoPaint)
+                    canvas.drawLine(obj.u, obj.v + d, obj.u - d, obj.v, dsoPaint)
+                    canvas.drawLine(obj.u - d, obj.v, obj.u, obj.v - d, dsoPaint)
+                }
+            }
+            canvas.drawText(obj.id, obj.u + 22f, obj.v + 8f, textPaint)
         }
 
         // Finder guidance (Module 2)
