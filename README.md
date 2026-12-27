@@ -5,9 +5,9 @@
 ## 📲 Tải và cài đặt nhanh trên Android (APK)
 
 - **Tải trực tiếp file APK mới nhất (1 chạm, không cần giải nén):**  
-  👉 [**Tải StarSkyOffline.apk**](https://github.com/GiaHuy-2546/StarSkyOffline/releases/download/latest/StarSkyOffline.apk)
+  👉 [**Tải StarSkyOffline.apk**](https://github.com/GiaHuy-2546/AndroidApp_StarSkyOffline/releases/download/latest/StarSkyOffline.apk)
 - **Trang Release (xem lịch sử build):**  
-  👉 https://github.com/GiaHuy-2546/StarSkyOffline/releases/tag/latest
+  👉 https://github.com/GiaHuy-2546/AndroidApp_StarSkyOffline/releases/tag/latest
 
 **Hướng dẫn cài đặt trên điện thoại Android (Android 8.0+):**
 1. Bấm vào link tải `StarSkyOffline.apk` ở trên bằng trình duyệt điện thoại.
