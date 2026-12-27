@@ -44,7 +44,7 @@ class MainActivity : AppCompatActivity() {
     private var zoomRatio = 1.0f
     private var maxZoomRatio = 6.0f
 
-    private var includeDimmed = true
+    private var displayFilter = DisplayFilter()
     private var targetStarIndex: Int? = null
     private var targetConstellation: Constellation? = null
     private var targetSolarBodyId: String? = null
@@ -118,7 +118,7 @@ class MainActivity : AppCompatActivity() {
             viewWidth = starOverlay.width,
             viewHeight = starOverlay.height,
             hfovDeg = effectiveHfovDeg(),
-            includeDimmed = includeDimmed,
+            displayFilter = displayFilter,
             deepSkyObjects = deepSkyObjects,
             targetStarIndex = targetStarIndex,
             targetConstellation = targetConstellation,
@@ -136,11 +136,50 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupControls() {
-        val btnDimmed = findViewById<Button>(R.id.btnToggleDimmed)
-        btnDimmed.setOnClickListener {
-            includeDimmed = !includeDimmed
-            btnDimmed.text = if (includeDimmed) "Sao mờ: BẬT" else "Sao mờ: TẮT"
-            lastPose?.let { renderOverlay(it) }
+        findViewById<Button>(R.id.btnDisplayFilter).setOnClickListener {
+            val labels = arrayOf(
+                "Sao sáng (G <= 4.0)",
+                "Sao mờ (4.0 < G <= 6.0)",
+                "Mặt Trời",
+                "Mặt Trăng",
+                "Hành tinh (Hệ Mặt Trời)",
+                "Thiên hà",
+                "Tinh vân",
+                "Cụm sao",
+                "Hố đen"
+            )
+            val checked = booleanArrayOf(
+                displayFilter.showBrightStars,
+                displayFilter.showDimmedStars,
+                displayFilter.showSun,
+                displayFilter.showMoon,
+                displayFilter.showPlanets,
+                displayFilter.showGalaxies,
+                displayFilter.showNebulae,
+                displayFilter.showClusters,
+                displayFilter.showBlackHoles
+            )
+            AlertDialog.Builder(this)
+                .setTitle("Chọn đối tượng hiển thị")
+                .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                    checked[which] = isChecked
+                }
+                .setPositiveButton("Áp dụng") { _, _ ->
+                    displayFilter = DisplayFilter(
+                        showBrightStars = checked[0],
+                        showDimmedStars = checked[1],
+                        showSun = checked[2],
+                        showMoon = checked[3],
+                        showPlanets = checked[4],
+                        showGalaxies = checked[5],
+                        showNebulae = checked[6],
+                        showClusters = checked[7],
+                        showBlackHoles = checked[8]
+                    )
+                    lastPose?.let { renderOverlay(it) }
+                }
+                .setNegativeButton("Hủy", null)
+                .show()
         }
 
         val btnLock = findViewById<Button>(R.id.btnLockPose)

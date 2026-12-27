@@ -65,6 +65,18 @@ data class FinderGuidance(
     val arrowAngleRad: Float      // direction on screen from center toward target
 )
 
+data class DisplayFilter(
+    val showBrightStars: Boolean = true,
+    val showDimmedStars: Boolean = true,
+    val showSun: Boolean = true,
+    val showMoon: Boolean = true,
+    val showPlanets: Boolean = true,
+    val showGalaxies: Boolean = true,
+    val showNebulae: Boolean = true,
+    val showClusters: Boolean = true,
+    val showBlackHoles: Boolean = true
+)
+
 data class SkyFrameResult(
     val stars: List<ProjectedStar>,
     val specialObjects: List<ProjectedSpecialObject>,
@@ -221,7 +233,7 @@ class StarCatalog private constructor(
         hfovDeg: Double,
         visibleMagLimit: Float = 4.0f,
         maxMag: Float = 6.0f,
-        includeDimmed: Boolean = true,
+        displayFilter: DisplayFilter = DisplayFilter(),
         deepSkyObjects: List<DeepSkyObject> = emptyList(),
         targetStarIndex: Int? = null,
         targetConstellation: Constellation? = null,
@@ -260,12 +272,19 @@ class StarCatalog private constructor(
         val cx = viewWidth * 0.5
         val cy = viewHeight * 0.5
 
-        val effectiveMaxMag = if (includeDimmed) maxMag else visibleMagLimit
+        val effectiveMaxMag = when {
+            displayFilter.showDimmedStars -> maxMag
+            displayFilter.showBrightStars -> visibleMagLimit
+            else -> -99.0f
+        }
         val stars = ArrayList<ProjectedStar>(512)
 
         for (i in 0 until count) {
             val m = gMag[i]
             if (m > effectiveMaxMag) break
+            val isDimmed = m > visibleMagLimit
+            if (isDimmed && !displayFilter.showDimmedStars) continue
+            if (!isDimmed && !displayFilter.showBrightStars) continue
 
             val enu = starEnuAtEpoch(i, dtYears, p, cosLst, sinLst, sinLat, cosLat)
             val altDeg = asin(enu[2].coerceIn(-1.0, 1.0)) * RAD2DEG
@@ -294,7 +313,7 @@ class StarCatalog private constructor(
                     azimuthDeg = azDeg.toFloat(),
                     altitudeDeg = altDeg.toFloat(),
                     gMag = m,
-                    isDimmed = m > visibleMagLimit
+                    isDimmed = isDimmed
                 )
             )
         }
@@ -307,10 +326,17 @@ class StarCatalog private constructor(
 
         for (body in solarBodies) {
             val enu = raDecDateToEnu(body.raDateDeg, body.decDateDeg, cosLst, sinLst, sinLat, cosLat)
-            if (targetSolarBodyId != null && body.id == targetSolarBodyId) {
+            val isTarget = targetSolarBodyId != null && body.id == targetSolarBodyId
+            if (isTarget) {
                 targetSolarEnu = enu
                 targetSolarLabel = body.name
             }
+            val visibleByFilter = when (body.id) {
+                "Sun" -> displayFilter.showSun
+                "Moon" -> displayFilter.showMoon
+                else -> displayFilter.showPlanets
+            }
+            if (!visibleByFilter && !isTarget) continue
             val altDeg = asin(enu[2].coerceIn(-1.0, 1.0)) * RAD2DEG
             if (altDeg <= -2.0) continue
             val zCam = enu[0] * fx + enu[1] * fy + enu[2] * fz
@@ -329,9 +355,18 @@ class StarCatalog private constructor(
         var targetDsoEnu: DoubleArray? = null
         for (dso in deepSkyObjects) {
             val enu = raDecJ2000ToEnu(dso.raDeg, dso.decDeg, p, cosLst, sinLst, sinLat, cosLat)
-            if (targetDeepSky != null && dso.id == targetDeepSky.id) {
+            val isTarget = targetDeepSky != null && dso.id == targetDeepSky.id
+            if (isTarget) {
                 targetDsoEnu = enu
             }
+            val visibleByFilter = when (dso.type) {
+                "Thiên hà" -> displayFilter.showGalaxies
+                "Tinh vân" -> displayFilter.showNebulae
+                "Cụm sao" -> displayFilter.showClusters
+                "Hố đen" -> displayFilter.showBlackHoles
+                else -> true
+            }
+            if (!visibleByFilter && !isTarget) continue
             val altDeg = asin(enu[2].coerceIn(-1.0, 1.0)) * RAD2DEG
             if (altDeg <= 0.0) continue
             val zCam = enu[0] * fx + enu[1] * fy + enu[2] * fz

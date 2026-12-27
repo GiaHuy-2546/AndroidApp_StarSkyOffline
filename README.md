@@ -1,4 +1,28 @@
-# Offline Star Visibility Predictor (Python)
+# StarSky Offline (Android APK + Python Core)
+
+Ứng dụng hỗ trợ **nhận diện sao, hành tinh, thiên hà, hố đen và chòm sao hoàn toàn offline** (dữ liệu Gaia DR3 + Hipparcos-2 + tên sao IAU + 88 chòm sao Stellarium + lịch thiên văn Hệ Mặt Trời).
+
+## 📲 Tải và cài đặt nhanh trên Android (APK)
+
+- **Tải trực tiếp file APK mới nhất (1 chạm, không cần giải nén):**  
+  👉 [**Tải StarSkyOffline-debug.apk**](https://github.com/GiaHuy-2546/StarSkyOffline/releases/download/latest/StarSkyOffline-debug.apk)
+- **Trang Release (xem lịch sử build):**  
+  👉 https://github.com/GiaHuy-2546/StarSkyOffline/releases/tag/latest
+
+**Hướng dẫn cài đặt trên điện thoại Android (Android 8.0+):**
+1. Bấm vào link tải `StarSkyOffline-debug.apk` ở trên bằng trình duyệt điện thoại.
+2. Mở file `.apk` vừa tải về và chọn **Cài đặt** (nếu máy hỏi, bật *Cho phép cài ứng dụng từ nguồn này*).
+3. Mở app **StarSky Offline** và cấp quyền **Camera** + **Vị trí (GPS)** để app tự xác định bầu trời tại chỗ bạn đứng.
+
+**Tính năng chính trên app:**
+- **Hiển thị**: Tích chọn riêng từng lớp hiển thị trên màn hình (*Sao sáng, Sao mờ, Mặt Trời, Mặt Trăng, Hành tinh, Thiên hà, Tinh vân, Cụm sao, Hố đen*).
+- **Tìm sao / Thiên thể / Chòm sao**: Chọn mục tiêu bất kỳ → app chỉ hướng quay trái/phải, ngẩng lên/hạ xuống và vẽ mũi tên dẫn đường + nối nét chòm sao.
+- **Khóa góc & Reset CB**: Bộ lọc làm mượt cảm biến chống rung, khóa khung hình khi cố định máy, reset la bàn khi nhiễu từ.
+- **Cam Pro**: Điều chỉnh Zoom (kèm chụm/phóng 2 ngón), EV (bù sáng), và phơi sáng tay (**ISO + Tốc độ màn trập**).
+
+---
+
+## Python Prototype & Catalog Builder
 
 Prototype Python project: download a magnitude-limited subset of **Gaia DR3** once, store it locally, then calculate which catalog stars are geometrically above the observer's horizon for any supplied location and time. The prediction step is offline.
 
