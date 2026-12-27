@@ -5,12 +5,12 @@
 ## 📲 Tải và cài đặt nhanh trên Android (APK)
 
 - **Tải trực tiếp file APK mới nhất (1 chạm, không cần giải nén):**  
-  👉 [**Tải StarSkyOffline-debug.apk**](https://github.com/GiaHuy-2546/StarSkyOffline/releases/download/latest/StarSkyOffline-debug.apk)
+  👉 [**Tải StarSkyOffline.apk**](https://github.com/GiaHuy-2546/StarSkyOffline/releases/download/latest/StarSkyOffline.apk)
 - **Trang Release (xem lịch sử build):**  
   👉 https://github.com/GiaHuy-2546/StarSkyOffline/releases/tag/latest
 
 **Hướng dẫn cài đặt trên điện thoại Android (Android 8.0+):**
-1. Bấm vào link tải `StarSkyOffline-debug.apk` ở trên bằng trình duyệt điện thoại.
+1. Bấm vào link tải `StarSkyOffline.apk` ở trên bằng trình duyệt điện thoại.
 2. Mở file `.apk` vừa tải về và chọn **Cài đặt** (nếu máy hỏi, bật *Cho phép cài ứng dụng từ nguồn này*).
 3. Mở app **StarSky Offline** và cấp quyền **Camera** + **Vị trí (GPS)** để app tự xác định bầu trời tại chỗ bạn đứng.
 

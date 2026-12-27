@@ -32,13 +32,13 @@ jobs:
         run: gradle assembleDebug --no-daemon
 
       - name: Rename APK for direct download
-        run: cp android_starter/app/build/outputs/apk/debug/app-debug.apk StarSkyOffline-debug.apk
+        run: cp android_starter/app/build/outputs/apk/debug/app-debug.apk StarSkyOffline.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: starsky-offline-debug-apk
-          path: StarSkyOffline-debug.apk
+          name: StarSkyOffline-apk
+          path: StarSkyOffline.apk
 
       - name: Publish direct APK to GitHub Release (latest)
         uses: softprops/action-gh-release@v2
@@ -47,7 +47,7 @@ jobs:
           name: StarSky Offline (Latest Build)
           body: |
             Bản build APK mới nhất từ commit `${{ github.sha }}`.
-            Mở trang này trên điện thoại và bấm trực tiếp vào **StarSkyOffline-debug.apk** để tải & cài đặt (không cần giải nén).
-          files: StarSkyOffline-debug.apk
+            Mở trang này trên điện thoại và bấm trực tiếp vào **StarSkyOffline.apk** để tải & cài đặt (không cần giải nén).
+          files: StarSkyOffline.apk
           prerelease: true
           make_latest: true
